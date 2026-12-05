@@ -1,8 +1,16 @@
+import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+
+import { BookPage } from "./pages/BookPage";
+import { HomePage } from "./pages/HomePage";
+
 export function App() {
   return (
-    <main>
-      <h1>Календарь звонков</h1>
-      <p>Сервис записи на звонок: выберите тип встречи и забронируйте свободное время.</p>
-    </main>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<HomePage />} path="/" />
+        <Route element={<BookPage />} path="/book" />
+        <Route element={<Navigate replace to="/" />} path="*" />
+      </Routes>
+    </BrowserRouter>
   );
 }

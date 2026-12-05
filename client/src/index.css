@@ -17,3 +17,20 @@ main {
   margin: 0 auto;
   padding: 2rem 1.5rem;
 }
+
+.cta-button {
+  display: inline-block;
+  margin-top: 1.5rem;
+  padding: 0.6rem 1.25rem;
+  border-radius: 0.5rem;
+  background-color: rgb(37 99 235);
+  color: rgb(245 245 245);
+  font-size: 1.125rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.cta-button:hover,
+.cta-button:focus-visible {
+  background-color: rgb(29 78 216);
+}
