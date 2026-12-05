@@ -2,9 +2,13 @@ min_version = "2026.11.3"
 
 [settings]
 experimental = true
+# sigstore TUF (tuf-repo-cdn.sigstore.dev) is unreachable from this network,
+# so GitHub artifact attestations cannot be verified; checksums still are.
+aqua.github_attestations = false
 
 [tools]
 node = "26"
+gh = "2.106.1"
 hk = "2.13.0"
 pitchfork = "2.36.0"
 

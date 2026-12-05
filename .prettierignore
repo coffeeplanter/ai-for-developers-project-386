@@ -4,3 +4,7 @@
 # Generated files: npm and mise keep their own format
 package-lock.json
 mise.lock
+skills-lock.json
+
+# Third-party agent skills: updated via `npx skills update`, keep pristine
+.agents/

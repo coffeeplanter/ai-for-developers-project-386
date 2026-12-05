@@ -6,15 +6,16 @@
 
 - `server/` — бекенд: Fastify + TypeScript, порт 3000
 - `client/` — фронтенд: React + Vite + TypeScript, порт 5173, `/api` проксируется на сервер
-- `mise.toml` — инструменты (node, hk, pitchfork), задачи и daemons
+- `mise.toml` — инструменты (node, gh, hk, pitchfork), задачи и daemons
 - `hk.pkl` — git-хуки и набор проверок
+- `.agents/skills/` — скиллы; состав зафиксирован в `skills-lock.json`, обновление через `npx skills update`
 - API-контракт (TypeSpec → OpenAPI → SDK) появится в `spec/` на шаге проектирования
 
 ## Команды
 
-Всё через mise; версии зафиксированы в `mise.toml` и `package-lock.json`.
+Всё через mise; версии зафиксированы в `mise.toml`, `mise.lock` и `package-lock.json`.
 
-- `mise install` — установить инструменты (node, hk, pitchfork)
+- `mise install` — установить инструменты (node, gh, hk, pitchfork)
 - `mise run deps` — установить npm-зависимости
 - `mise run dev` — поднять dev-серверы; остановка `mise daemons stop`
 - `mise run check` — все проверки (формат, линт, типы, тесты, knip)
@@ -24,6 +25,22 @@
 ## Проверки
 
 `mise run check` последовательно: oxfmt --check → oxlint → tsc --noEmit (server и client) → vitest (server и client) → knip. CI (`.github/workflows/check.yml`) запускает ту же команду на каждый push. Хуки (`hk install`) гоняют быстрый набор на pre-commit и полный на pre-push.
+
+## Agent skills
+
+Скиллы лежат в `.agents/skills/`. В OpenCode они не появляются как команды со слэшем: вызывайте скилл просьбой по имени («Запусти скилл wayfinder») или ссылкой на файл `@.agents/skills/<имя>/SKILL.md`.
+
+### Issue tracker
+
+Задачи живут в GitHub Issues этого репозитория, работа через `gh` CLI. Подробности: `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Метки по умолчанию: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. Подробности: `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: словарь в `GLOSSARY.md` в корне, решения в `docs/adr/`. Подробности: `docs/agents/domain.md`.
 
 ## Правила
 
