@@ -30,3 +30,5 @@ export function createEventTypeStore() {
     },
   };
 }
+
+export type EventTypeStore = ReturnType<typeof createEventTypeStore>;

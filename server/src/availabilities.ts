@@ -60,7 +60,7 @@ function formatDate(day: DayParts): string {
   return day.year + "-" + month + "-" + dayOfMonth;
 }
 
-function formatUtcInstant(instant: Date): string {
+export function formatUtcInstant(instant: Date): string {
   return instant.toISOString().slice(0, 19) + "Z";
 }
 

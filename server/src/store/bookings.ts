@@ -1,18 +1,19 @@
-import { randomUUID } from "node:crypto";
-
 /**
- * Бронирование: занятый Гостем интервал рабочего дня. Интервалы двух
- * бронирований не пересекаются, даже для разных типов встреч.
+ * Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
+ * двух бронирований не пересекаются, даже для разных типов встреч.
  */
 export interface Booking {
+  id: string;
+  eventTypeId: string;
   start: Date;
   end: Date;
+  guestName: string;
 }
 
 /**
  * In-memory store of bookings (ADR-0002): a plain Map living in the server
- * process, so state resets on restart. Пока наполняется только напрямую
- * (тестами); создание броней через POST /api/bookings появится в #14.
+ * process, so state resets on restart. Идентификатор назначает сервер
+ * (createBooking), стор только хранит.
  */
 export function createBookingStore() {
   const bookings = new Map<string, Booking>();
@@ -23,7 +24,7 @@ export function createBookingStore() {
     },
 
     add(booking: Booking): void {
-      bookings.set(randomUUID(), booking);
+      bookings.set(booking.id, booking);
     },
   };
 }

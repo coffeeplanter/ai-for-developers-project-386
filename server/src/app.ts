@@ -1,6 +1,7 @@
 import fastify from "fastify";
 
-import { listAvailableDays } from "./availabilities.js";
+import { formatUtcInstant, listAvailableDays } from "./availabilities.js";
+import { createBooking } from "./bookings.js";
 import { createBookingStore, type BookingStore } from "./store/bookings.js";
 import { createEventTypeStore } from "./store/eventTypes.js";
 import { parseCreateEventTypeRequest } from "./validation/eventTypes.js";
@@ -48,6 +49,27 @@ export function buildApp(options: BuildAppOptions = {}) {
       today: getToday(),
       durationMinutes: eventType.durationMinutes,
       bookings: bookings.list(),
+    });
+  });
+
+  app.post("/api/bookings", async (request, reply) => {
+    const result = createBooking({
+      body: request.body,
+      today: getToday(),
+      eventTypes,
+      bookings,
+    });
+
+    if (!result.ok) {
+      return reply.code(result.status).send({ message: result.message });
+    }
+
+    return reply.code(201).send({
+      id: result.booking.id,
+      eventTypeId: result.booking.eventTypeId,
+      start: formatUtcInstant(result.booking.start),
+      end: formatUtcInstant(result.booking.end),
+      guestName: result.booking.guestName,
     });
   });
 

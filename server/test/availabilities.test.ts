@@ -1,7 +1,8 @@
+import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 import { buildApp } from "../src/app.js";
-import { createBookingStore } from "../src/store/bookings.js";
+import { createBookingStore, type BookingStore } from "../src/store/bookings.js";
 
 // Фиксированное «сегодня»: 15:00 Europe/Moscow, воскресенье 6 декабря 2026.
 const TODAY = new Date("2026-12-06T12:00:00Z");
@@ -43,6 +44,16 @@ async function listAvailabilitiesViaApi(app: TestApp, eventTypeId: string): Prom
 
   expect(response.statusCode).toBe(200);
   return response.json() as DayJson[];
+}
+
+function seedBooking(bookings: BookingStore, start: string, end: string): void {
+  bookings.add({
+    id: randomUUID(),
+    eventTypeId: randomUUID(),
+    start: new Date(start),
+    end: new Date(end),
+    guestName: "Гость",
+  });
 }
 
 describe("GET /api/availabilities", () => {
@@ -182,10 +193,7 @@ describe("GET /api/availabilities", () => {
   it("hides slot starts that overlap an existing booking", async () => {
     const bookings = createBookingStore();
     // Занято 09:00-10:30 MSK завтра: скрыты старты 09:00 и 10:00, доступен 11:00
-    bookings.add({
-      start: new Date("2026-12-07T06:00:00Z"),
-      end: new Date("2026-12-07T07:30:00Z"),
-    });
+    seedBooking(bookings, "2026-12-07T06:00:00Z", "2026-12-07T07:30:00Z");
     const app = buildApp({ today: () => TODAY, bookings });
     const eventType = await createEventTypeViaApi(app, 60);
 
@@ -206,10 +214,7 @@ describe("GET /api/availabilities", () => {
   it("keeps a slot start adjacent to an existing booking", async () => {
     const bookings = createBookingStore();
     // Занято 09:00-10:00 MSK завтра: старт 10:00 примыкает к брони и остаётся доступным
-    bookings.add({
-      start: new Date("2026-12-07T06:00:00Z"),
-      end: new Date("2026-12-07T07:00:00Z"),
-    });
+    seedBooking(bookings, "2026-12-07T06:00:00Z", "2026-12-07T07:00:00Z");
     const app = buildApp({ today: () => TODAY, bookings });
     const eventType = await createEventTypeViaApi(app, 60);
 
@@ -231,10 +236,7 @@ describe("GET /api/availabilities", () => {
   it("drops a day fully covered by bookings from the response", async () => {
     const bookings = createBookingStore();
     // Занята вся рабочая дата 09:00-18:00 MSK завтра
-    bookings.add({
-      start: new Date("2026-12-07T06:00:00Z"),
-      end: new Date("2026-12-07T15:00:00Z"),
-    });
+    seedBooking(bookings, "2026-12-07T06:00:00Z", "2026-12-07T15:00:00Z");
     const app = buildApp({ today: () => TODAY, bookings });
     const eventType = await createEventTypeViaApi(app, 60);
 
