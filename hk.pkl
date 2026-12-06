@@ -26,6 +26,10 @@ local all = (fast) {
     glob = List("**/package.json")
     check = "npm run knip"
   }
+  ["e2e"] {
+    glob = List("**/*.ts", "**/*.tsx", "**/package.json")
+    check = "npm run e2e"
+  }
 }
 
 hooks {

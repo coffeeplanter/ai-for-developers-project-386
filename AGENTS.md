@@ -6,6 +6,7 @@
 
 - `server/` — бекенд: Fastify + TypeScript, порт 3000
 - `client/` — фронтенд: React + Vite + TypeScript, порт 5173, `/api` проксируется на сервер
+- `e2e/` — браузерные сценарии Playwright: поднимают настоящий сервер и собранный клиент через webServer-ы из `playwright.config.ts`
 - `mise.toml` — инструменты (node, gh, hk, pitchfork), задачи и daemons
 - `hk.pkl` — git-хуки и набор проверок
 - `.agents/skills/` — скиллы; состав зафиксирован в `skills-lock.json`, обновление через `npx skills update`
@@ -16,16 +17,17 @@
 Всё через mise; версии зафиксированы в `mise.toml`, `mise.lock` и `package-lock.json`.
 
 - `mise install` — установить инструменты (node, gh, hk, pitchfork)
-- `mise run deps` — установить npm-зависимости
+- `mise run deps` — установить npm-зависимости и браузер Chromium для Playwright
 - `mise run dev` — поднять dev-серверы; остановка `mise daemons stop`
-- `mise run check` — все проверки (формат, линт, типы, тесты, knip)
+- `mise run check` — все проверки (формат, линт, типы, тесты, knip, браузерные сценарии)
+- `mise run e2e` — точечный прогон браузерных сценариев (Playwright)
 - `mise run format` — автоформатирование oxfmt
 - `mise run spec` — перегенерировать OpenAPI и клиентский SDK из TypeSpec-контракта
 - `hk install` — поставить git-хуки (pre-commit, pre-push)
 
 ## Проверки
 
-`mise run check` последовательно: oxfmt --check → oxlint → tsc --noEmit (server и client) → vitest (server и client) → knip. CI (`.github/workflows/check.yml`) запускает ту же команду на каждый push, а перед ней повторяет генерацию контракта и требует отсутствия изменений. Хуки (`hk install`) гоняют быстрый набор на pre-commit и полный на pre-push.
+`mise run check` последовательно: oxfmt --check → oxlint → tsc --noEmit (server, client и e2e-конфиг) → vitest (server и client) → knip → Playwright (браузерные сценарии: поднимает API-сервер и собранный клиент на тестовых портах 3999/4170, нужен локально установленный Chromium из `mise run deps`). CI (`.github/workflows/check.yml`) запускает ту же команду на каждый push, а перед ней повторяет генерацию контракта и требует отсутствия изменений. Хуки (`hk install`) гоняют быстрый набор на pre-commit и полный на pre-push.
 
 ## Генерируемые артефакты
 

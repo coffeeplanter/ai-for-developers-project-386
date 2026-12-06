@@ -13,11 +13,15 @@ hk = "2.13.0"
 pitchfork = "2.36.0"
 
 [tasks.deps]
-description = "Install npm dependencies"
-run = "npm install"
+description = "Install npm dependencies and Playwright browsers"
+run = "npm install && npx playwright install --with-deps chromium"
+
+[tasks.e2e]
+description = "Run browser e2e scenarios (Playwright)"
+run = "npm run e2e"
 
 [tasks.check]
-description = "Run all checks: format, lint, types, tests, knip"
+description = "Run all checks: format, lint, types, tests, knip, e2e"
 run = "npm run check"
 
 [tasks.format]

@@ -8,3 +8,7 @@ coverage/
 .DS_Store
 .idea/
 .mise.local.toml
+
+# Playwright artifacts
+test-results/
+playwright-report/

@@ -11,7 +11,7 @@
 
 - Backend: Node.js + TypeScript + Fastify
 - Frontend: React + Vite + TypeScript
-- Тесты: Vitest; линтер: Oxlint; форматтер: oxfmt; поиск мёртвого кода: Knip
+- Тесты: Vitest (unit), Playwright (браузерные сценарии); линтер: Oxlint; форматтер: oxfmt; поиск мёртвого кода: Knip
 - Окружение: mise (инструменты, задачи, daemons), hk (git-хуки), GitHub Actions (CI)
 - API-контракт (TypeSpec → OpenAPI → сгенерированный SDK) подключается на шаге проектирования
 
@@ -32,7 +32,8 @@ hk install        # git-хуки: pre-commit, pre-push
 
 ```bash
 mise run dev    # сервер http://localhost:3000, клиент http://localhost:5173
-mise run check  # формат, линт, типы, тесты, knip
+mise run check  # формат, линт, типы, тесты, knip, браузерные сценарии (Playwright)
+mise run e2e    # точечный прогон браузерных сценариев
 ```
 
 ## Ограничения
