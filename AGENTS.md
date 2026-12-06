@@ -9,7 +9,7 @@
 - `mise.toml` — инструменты (node, gh, hk, pitchfork), задачи и daemons
 - `hk.pkl` — git-хуки и набор проверок
 - `.agents/skills/` — скиллы; состав зафиксирован в `skills-lock.json`, обновление через `npx skills update`
-- API-контракт (TypeSpec → OpenAPI → SDK) появится в `spec/` на шаге проектирования
+- `spec/` — API-контракт Design First: TypeSpec (`main.tsp`) + `tspconfig.yaml`; из него генерируются OpenAPI (`spec/tsp-output/`) и клиентский SDK (`client/src/api/`)
 
 ## Команды
 
@@ -20,11 +20,19 @@
 - `mise run dev` — поднять dev-серверы; остановка `mise daemons stop`
 - `mise run check` — все проверки (формат, линт, типы, тесты, knip)
 - `mise run format` — автоформатирование oxfmt
+- `mise run spec` — перегенерировать OpenAPI и клиентский SDK из TypeSpec-контракта
 - `hk install` — поставить git-хуки (pre-commit, pre-push)
 
 ## Проверки
 
-`mise run check` последовательно: oxfmt --check → oxlint → tsc --noEmit (server и client) → vitest (server и client) → knip. CI (`.github/workflows/check.yml`) запускает ту же команду на каждый push. Хуки (`hk install`) гоняют быстрый набор на pre-commit и полный на pre-push.
+`mise run check` последовательно: oxfmt --check → oxlint → tsc --noEmit (server и client) → vitest (server и client) → knip. CI (`.github/workflows/check.yml`) запускает ту же команду на каждый push, а перед ней повторяет генерацию контракта и требует отсутствия изменений. Хуки (`hk install`) гоняют быстрый набор на pre-commit и полный на pre-push.
+
+## Генерируемые артефакты
+
+- `spec/tsp-output/` — OpenAPI, генерируется из `spec/main.tsp` (`tsp compile spec/main.tsp`)
+- `client/src/api/` — клиентский SDK, генерируется из OpenAPI (`openapi-ts`)
+
+Оба пути коммитятся и не правятся руками — включая форматирование (они исключены из oxfmt/oxlint через `.prettierignore`/`.oxlintrc.json`). Правильный цикл изменений: правка `spec/main.tsp` → `mise run spec` → коммит контракта и артефактов вместе. Фронтенд обращается к API только через сгенерированный SDK. CI повторяет `mise run spec` и падает, если появились изменения, — так фиксируется дрейф между контрактом и артефактами.
 
 ## Agent skills
 
