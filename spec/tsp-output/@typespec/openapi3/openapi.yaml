@@ -74,6 +74,23 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateBookingRequest'
+    get:
+      operationId: listBookings
+      description: |-
+        Возвращает все бронирования одним списком, отсортированным по началу
+        по возрастанию; заголовок типа встречи денормализован в каждый элемент.
+        Брони не фильтруются по времени: окно записи начинается с завтрашнего
+        дня, поэтому все существующие брони предстоящие.
+      parameters: []
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/BookingListItem'
   /api/event-types:
     get:
       operationId: listEventTypes
@@ -176,6 +193,46 @@ components:
       description: |-
         Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
         двух бронирований не пересекаются, даже для разных типов встреч.
+    BookingListItem:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - eventTypeTitle
+        - start
+        - end
+        - guestName
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор бронирования; генерируется сервером.
+          readOnly: true
+        eventTypeId:
+          type: string
+          format: uuid
+          description: Идентификатор типа встречи, на который записался Гость.
+        eventTypeTitle:
+          type: string
+          description: Название типа встречи; денормализованная копия его title.
+        start:
+          type: string
+          format: date-time
+          description: |-
+            Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+            = 06:00Z).
+        end:
+          type: string
+          format: date-time
+          description: |-
+            Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+            длительность типа встречи.
+        guestName:
+          type: string
+          description: Имя Гостя.
+      description: |-
+        Бронирование в списке владельца: данные Booking плюс денормализованный
+        заголовок типа встречи, чтобы список можно было показать одним запросом.
     CreateBookingRequest:
       type: object
       required:
