@@ -46,7 +46,7 @@ function parseStart(value: unknown): Date | undefined {
 
 export type CreateBookingResult =
   | { ok: true; booking: Booking }
-  | { ok: false; status: 400 | 404; message: string };
+  | { ok: false; status: 400 | 404 | 409; message: string };
 
 /**
  * Создаёт бронирование: проверяет правила и записывает бронь в стор.
@@ -114,8 +114,17 @@ export function createBooking(input: {
     };
   }
 
-  // 5. Успех: серверный идентификатор, конец = начало + длительность типа.
+  // 5. Интервал [start, start + длительность) не пересекается с существующими
+  // бронями (полуинтервалы: примыкание — не пересечение), иначе 409.
   const endMs = start.getTime() + eventType.durationMinutes * MINUTES_IN_MS;
+  const overlapsExisting = input.bookings
+    .list()
+    .some((booking) => booking.start.getTime() < endMs && startMs < booking.end.getTime());
+  if (overlapsExisting) {
+    return { ok: false, status: 409, message: "Это время уже занято, выберите другой слот" };
+  }
+
+  // 6. Успех: серверный идентификатор, конец = начало + длительность типа.
   const booking: Booking = {
     id: randomUUID(),
     eventTypeId: eventType.id,

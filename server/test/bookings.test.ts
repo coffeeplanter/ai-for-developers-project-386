@@ -225,4 +225,72 @@ describe("POST /api/bookings", () => {
       });
     }
   });
+
+  it("responds 409 with a message when the same slot is already booked", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 60);
+    const payload = {
+      eventTypeId: eventType.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "Гость",
+    };
+
+    const first = await postBooking(app, payload);
+    expect(first.statusCode).toBe(201);
+
+    const second = await postBooking(app, payload);
+    expect(second.statusCode).toBe(409);
+    expect(second.json()).toEqual({ message: "Это время уже занято, выберите другой слот" });
+  });
+
+  it("rejects a partial overlap of bookings with different durations (rails rule)", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const call60 = await createEventTypeViaApi(app, 60);
+    const call30 = await createEventTypeViaApi(app, 30);
+
+    // 60-минутная бронь 10:00–11:00 MSK (07:00Z)
+    const first = await postBooking(app, {
+      eventTypeId: call60.id,
+      start: "2026-12-08T07:00:00Z",
+      guestName: "Гость",
+    });
+    expect(first.statusCode).toBe(201);
+
+    // 30-минутный слот 10:30–11:00 MSK (07:30Z) пересекается с 10:00–11:00 → 409
+    const overlap = await postBooking(app, {
+      eventTypeId: call30.id,
+      start: "2026-12-08T07:30:00Z",
+      guestName: "Гость",
+    });
+    expect(overlap.statusCode).toBe(409);
+    expect(overlap.json()).toEqual({ message: "Это время уже занято, выберите другой слот" });
+
+    // примыкающий 30-минутный слот 11:00–11:30 MSK (08:00Z) свободен
+    const adjacent = await postBooking(app, {
+      eventTypeId: call30.id,
+      start: "2026-12-08T08:00:00Z",
+      guestName: "Гость",
+    });
+    expect(adjacent.statusCode).toBe(201);
+    expect(adjacent.json().end).toBe("2026-12-08T08:30:00Z");
+  });
+
+  it("resolves two identical concurrent posts into exactly one 201 and one 409", async () => {
+    const bookings = createBookingStore();
+    const app = buildApp({ today: () => TODAY, bookings });
+    const eventType = await createEventTypeViaApi(app, 60);
+    const payload = {
+      eventTypeId: eventType.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "Гость",
+    };
+
+    const [first, second] = await Promise.all([
+      postBooking(app, payload),
+      postBooking(app, payload),
+    ]);
+
+    expect([first.statusCode, second.statusCode].sort()).toEqual([201, 409]);
+    expect(bookings.list()).toHaveLength(1);
+  });
 });
