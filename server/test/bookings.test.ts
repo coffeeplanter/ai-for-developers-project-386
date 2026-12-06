@@ -199,4 +199,30 @@ describe("POST /api/bookings", () => {
     expect(response.statusCode).toBe(201);
     expect(response.json()).toMatchObject({ guestName: "И".repeat(100) });
   });
+
+  it("responds 400 with a message when the start is not a grid slot of the chosen type", async () => {
+    const app = buildApp({ today: () => TODAY });
+    // Сетка 60-минутного типа: 06:00Z, 07:00Z, … с шагом в час
+    const eventType = await createEventTypeViaApi(app, 60);
+
+    const offGridStarts = [
+      "2026-12-08T06:30:00Z", // полчаса от начала: старт 30-минутной сетки, не этой
+      "2026-12-08T06:00:01Z", // сдвиг на секунду от старта сетки
+      "2026-12-06T06:00:00Z", // сегодня — до окна записи
+      "2026-12-21T06:00:00Z", // за пределами окна записи (+15-й день)
+    ];
+
+    for (const start of offGridStarts) {
+      const response = await postBooking(app, {
+        eventTypeId: eventType.id,
+        start,
+        guestName: "Илья",
+      });
+
+      expect(response.statusCode, `start: <${start}>`).toBe(400);
+      expect(response.json()).toEqual({
+        message: "Выбранное время не входит в календарь доступных слотов",
+      });
+    }
+  });
 });

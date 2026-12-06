@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 
+import { listAvailableDays } from "./availabilities.js";
 import type { Booking, BookingStore } from "./store/bookings.js";
 import type { EventTypeStore } from "./store/eventTypes.js";
 
@@ -93,7 +94,27 @@ export function createBooking(input: {
     };
   }
 
-  // 4. Успех: серверный идентификатор, конец = начало + длительность типа.
+  // 4. Слот из сетки выбранного типа в пределах окна записи, иначе 400.
+  // Сетка вычисляется без учёта занятости: пересечения с существующими
+  // бронями — отдельное следующее правило.
+  const gridDays = listAvailableDays({
+    today: input.today,
+    durationMinutes: eventType.durationMinutes,
+    bookings: [],
+  });
+  const startMs = start.getTime();
+  const isGridStart = gridDays.some((day) =>
+    day.slots.some((slot) => new Date(slot.start).getTime() === startMs),
+  );
+  if (!isGridStart) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Выбранное время не входит в календарь доступных слотов",
+    };
+  }
+
+  // 5. Успех: серверный идентификатор, конец = начало + длительность типа.
   const endMs = start.getTime() + eventType.durationMinutes * MINUTES_IN_MS;
   const booking: Booking = {
     id: randomUUID(),
