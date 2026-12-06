@@ -19,6 +19,10 @@ export function createEventTypeStore() {
       return [...eventTypes.values()];
     },
 
+    get(id: string): EventType | undefined {
+      return eventTypes.get(id);
+    },
+
     create(input: Omit<EventType, "id">): EventType {
       const eventType: EventType = { ...input, id: randomUUID() };
       eventTypes.set(eventType.id, eventType);
