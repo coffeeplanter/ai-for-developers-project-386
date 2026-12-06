@@ -1,4 +1,5 @@
 import type { Booking } from "./store/bookings.js";
+import { MINUTES_IN_MS, overlaps } from "./time.js";
 
 /**
  * Рабочие часы Владельца: 09:00-18:00 Europe/Moscow, без перерыва.
@@ -12,8 +13,6 @@ const MOSCOW_UTC_OFFSET_MINUTES = 3 * 60;
  * Окно записи: 14 календарных дней, начиная с завтрашнего.
  */
 const BOOKING_WINDOW_DAYS = 14;
-
-const MINUTES_IN_MS = 60 * 1000;
 
 /**
  * Слот в wire-формате API: UTC ISO 8601 без миллисекунд (09:00 МСК = 06:00Z).
@@ -101,9 +100,7 @@ export function listAvailableDays(input: {
       startMs += durationMs
     ) {
       const endMs = startMs + durationMs;
-      const overlapsBooking = input.bookings.some(
-        (booking) => booking.start.getTime() < endMs && startMs < booking.end.getTime(),
-      );
+      const overlapsBooking = input.bookings.some((booking) => overlaps(startMs, endMs, booking));
 
       if (!overlapsBooking) {
         slots.push({

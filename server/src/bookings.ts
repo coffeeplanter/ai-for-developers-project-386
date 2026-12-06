@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 
-import { listAvailableDays } from "./availabilities.js";
+import { formatUtcInstant, listAvailableDays } from "./availabilities.js";
 import type { Booking, BookingStore } from "./store/bookings.js";
 import type { EventTypeStore } from "./store/eventTypes.js";
-
-const MINUTES_IN_MS = 60 * 1000;
+import { MINUTES_IN_MS, overlaps } from "./time.js";
+import { asRecord } from "./validation/record.js";
 
 /**
  * Формат начала брони: UTC ISO 8601 без миллисекунд — YYYY-MM-DDTHH:MM:SSZ.
@@ -61,10 +61,7 @@ export function createBooking(input: {
   eventTypes: EventTypeStore;
   bookings: BookingStore;
 }): CreateBookingResult {
-  const raw =
-    typeof input.body === "object" && input.body !== null && !Array.isArray(input.body)
-      ? (input.body as Record<string, unknown>)
-      : {};
+  const raw = asRecord(input.body) ?? {};
 
   // 1. Тип встречи существует, иначе 404.
   const eventType =
@@ -119,7 +116,7 @@ export function createBooking(input: {
   const endMs = start.getTime() + eventType.durationMinutes * MINUTES_IN_MS;
   const overlapsExisting = input.bookings
     .list()
-    .some((booking) => booking.start.getTime() < endMs && startMs < booking.end.getTime());
+    .some((booking) => overlaps(startMs, endMs, booking));
   if (overlapsExisting) {
     return { ok: false, status: 409, message: "Это время уже занято, выберите другой слот" };
   }
@@ -134,4 +131,39 @@ export function createBooking(input: {
   };
   input.bookings.add(booking);
   return { ok: true, booking };
+}
+
+/**
+ * Элемент списка броней в wire-формате API: название типа встречи
+ * денормализуется из хранилища типов для удобства отображения.
+ */
+export interface BookingListItem {
+  id: string;
+  eventTypeId: string;
+  eventTypeTitle: string;
+  start: string;
+  end: string;
+  guestName: string;
+}
+
+/**
+ * Список броней для GET /api/bookings: сортировка по началу,
+ * денормализация названия типа встречи.
+ */
+export function listBookingItems(input: {
+  bookings: BookingStore;
+  eventTypes: EventTypeStore;
+}): BookingListItem[] {
+  return input.bookings
+    .list()
+    .toSorted((a, b) => a.start.getTime() - b.start.getTime())
+    .map((booking) => ({
+      id: booking.id,
+      eventTypeId: booking.eventTypeId,
+      // Брони ссылаются только на существующие типы; empty string — на случай невозможного рассинхрона
+      eventTypeTitle: input.eventTypes.get(booking.eventTypeId)?.title ?? "",
+      start: formatUtcInstant(booking.start),
+      end: formatUtcInstant(booking.end),
+      guestName: booking.guestName,
+    }));
 }
