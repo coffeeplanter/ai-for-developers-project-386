@@ -52,6 +52,23 @@ export function buildApp(options: BuildAppOptions = {}) {
     });
   });
 
+  app.get("/api/bookings", async () => {
+    const bookingListItems = bookings
+      .list()
+      .toSorted((a, b) => a.start.getTime() - b.start.getTime())
+      .map((booking) => ({
+        id: booking.id,
+        eventTypeId: booking.eventTypeId,
+        // Брони ссылаются только на существующие типы; empty string — на случай невозможного рассинхрона
+        eventTypeTitle: eventTypes.get(booking.eventTypeId)?.title ?? "",
+        start: formatUtcInstant(booking.start),
+        end: formatUtcInstant(booking.end),
+        guestName: booking.guestName,
+      }));
+
+    return bookingListItems;
+  });
+
   app.post("/api/bookings", async (request, reply) => {
     const result = createBooking({
       body: request.body,
