@@ -1,20 +1,52 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 
-import { createEventType, listEventTypes, type EventType } from "../api";
+import {
+  createEventType,
+  listBookings,
+  listEventTypes,
+  type BookingListItem,
+  type EventType,
+} from "../api";
 
 type EventTypesState =
   | { status: "loading" }
   | { status: "loaded"; eventTypes: EventType[] }
   | { status: "error" };
 
+type BookingsState =
+  | { status: "loading" }
+  | { status: "loaded"; bookings: BookingListItem[] }
+  | { status: "error" };
+
 const emptyForm = { title: "", description: "", durationMinutes: "" };
+
+const dayFormatter = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow",
+  day: "2-digit",
+  month: "2-digit",
+  year: "numeric",
+});
+
+const timeFormatter = new Intl.DateTimeFormat("ru-RU", {
+  timeZone: "Europe/Moscow",
+  hour: "2-digit",
+  minute: "2-digit",
+  hour12: false,
+});
+
+function formatBookingInterval(booking: BookingListItem): string {
+  const start = new Date(booking.start);
+  const end = new Date(booking.end);
+  return `${dayFormatter.format(start)}, ${timeFormatter.format(start)}–${timeFormatter.format(end)}`;
+}
 
 export function AdminPage() {
   const [state, setState] = useState<EventTypesState>({ status: "loading" });
   const [form, setForm] = useState(emptyForm);
   const [createError, setCreateError] = useState<string | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
+  const [bookingsState, setBookingsState] = useState<BookingsState>({ status: "loading" });
 
   useEffect(() => {
     let cancelled = false;
@@ -35,6 +67,26 @@ export function AdminPage() {
       cancelled = true;
     };
   }, [reloadCount]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    listBookings()
+      .then((response) => {
+        if (!cancelled) {
+          setBookingsState({ status: "loaded", bookings: response.data ?? [] });
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBookingsState({ status: "error" });
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,6 +129,28 @@ export function AdminPage() {
             ))}
           </ul>
         ))}
+
+      <section aria-label="Предстоящие бронирования" className="bookings">
+        <h2>Предстоящие бронирования</h2>
+        {bookingsState.status === "loading" && <p>Загрузка…</p>}
+        {bookingsState.status === "error" && (
+          <p>Не удалось загрузить бронирования. Попробуйте позже.</p>
+        )}
+        {bookingsState.status === "loaded" &&
+          (bookingsState.bookings.length === 0 ? (
+            <p>Бронирований пока нет</p>
+          ) : (
+            <ul className="bookings-list">
+              {bookingsState.bookings.map((booking) => (
+                <li key={booking.id}>
+                  <p className="booking-time">{formatBookingInterval(booking)}</p>
+                  <p className="booking-event-type">{booking.eventTypeTitle}</p>
+                  <p className="booking-guest">{booking.guestName}</p>
+                </li>
+              ))}
+            </ul>
+          ))}
+      </section>
 
       <form onSubmit={handleSubmit}>
         <div>

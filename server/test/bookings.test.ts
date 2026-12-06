@@ -24,11 +24,12 @@ interface DayJson {
 async function createEventTypeViaApi(
   app: TestApp,
   durationMinutes: number,
+  title = "Звонок",
 ): Promise<EventTypeJson> {
   const response = await app.inject({
     method: "POST",
     url: "/api/event-types",
-    payload: { title: "Звонок", description: "", durationMinutes },
+    payload: { title, description: "", durationMinutes },
   });
 
   expect(response.statusCode).toBe(201);
@@ -292,5 +293,91 @@ describe("POST /api/bookings", () => {
 
     expect([first.statusCode, second.statusCode].sort()).toEqual([201, 409]);
     expect(bookings.list()).toHaveLength(1);
+  });
+});
+
+describe("GET /api/bookings", () => {
+  it("responds 200 with an empty array on a clean state", async () => {
+    const app = buildApp({ today: () => TODAY });
+
+    const response = await app.inject({ method: "GET", url: "/api/bookings" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([]);
+  });
+
+  it("returns each booking with the denormalized event type title", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const intro = await createEventTypeViaApi(app, 30, "Знакомство");
+    const consult = await createEventTypeViaApi(app, 60, "Консультация");
+
+    const introBooking = await postBooking(app, {
+      eventTypeId: intro.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "Илья",
+    });
+    const consultBooking = await postBooking(app, {
+      eventTypeId: consult.id,
+      start: "2026-12-09T07:00:00Z",
+      guestName: "Анна",
+    });
+    expect(introBooking.statusCode).toBe(201);
+    expect(consultBooking.statusCode).toBe(201);
+
+    const response = await app.inject({ method: "GET", url: "/api/bookings" });
+
+    expect(response.statusCode).toBe(200);
+    expect(response.json()).toEqual([
+      {
+        id: expect.stringMatching(UUID_PATTERN),
+        eventTypeId: intro.id,
+        eventTypeTitle: "Знакомство",
+        start: "2026-12-08T06:00:00Z",
+        end: "2026-12-08T06:30:00Z",
+        guestName: "Илья",
+      },
+      {
+        id: expect.stringMatching(UUID_PATTERN),
+        eventTypeId: consult.id,
+        eventTypeTitle: "Консультация",
+        start: "2026-12-09T07:00:00Z",
+        end: "2026-12-09T08:00:00Z",
+        guestName: "Анна",
+      },
+    ]);
+  });
+
+  it("sorts the bookings by start ascending when created in reverse order", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 30);
+
+    const late = await postBooking(app, {
+      eventTypeId: eventType.id,
+      start: "2026-12-10T09:00:00Z",
+      guestName: "Гость",
+    });
+    const early = await postBooking(app, {
+      eventTypeId: eventType.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "Гость",
+    });
+    const middle = await postBooking(app, {
+      eventTypeId: eventType.id,
+      start: "2026-12-09T07:00:00Z",
+      guestName: "Гость",
+    });
+    expect(late.statusCode).toBe(201);
+    expect(early.statusCode).toBe(201);
+    expect(middle.statusCode).toBe(201);
+
+    const response = await app.inject({ method: "GET", url: "/api/bookings" });
+    expect(response.statusCode).toBe(200);
+
+    const starts = (response.json() as { start: string }[]).map((booking) => booking.start);
+    expect(starts).toEqual([
+      "2026-12-08T06:00:00Z",
+      "2026-12-09T07:00:00Z",
+      "2026-12-10T09:00:00Z",
+    ]);
   });
 });

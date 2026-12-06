@@ -59,6 +59,39 @@ export type Booking = {
 };
 
 /**
+ * Бронирование в списке владельца: данные Booking плюс денормализованный
+ * заголовок типа встречи, чтобы список можно было показать одним запросом.
+ */
+export type BookingListItem = {
+    /**
+     * Идентификатор бронирования; генерируется сервером.
+     */
+    readonly id: string;
+    /**
+     * Идентификатор типа встречи, на который записался Гость.
+     */
+    eventTypeId: string;
+    /**
+     * Название типа встречи; денормализованная копия его title.
+     */
+    eventTypeTitle: string;
+    /**
+     * Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+     * = 06:00Z).
+     */
+    start: string;
+    /**
+     * Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+     * длительность типа встречи.
+     */
+    end: string;
+    /**
+     * Имя Гостя.
+     */
+    guestName: string;
+};
+
+/**
  * Данные для создания бронирования; идентификатор и конец интервала
  * назначает сервер.
  */
@@ -158,6 +191,35 @@ export type BookingWritable = {
 };
 
 /**
+ * Бронирование в списке владельца: данные Booking плюс денормализованный
+ * заголовок типа встречи, чтобы список можно было показать одним запросом.
+ */
+export type BookingListItemWritable = {
+    /**
+     * Идентификатор типа встречи, на который записался Гость.
+     */
+    eventTypeId: string;
+    /**
+     * Название типа встречи; денормализованная копия его title.
+     */
+    eventTypeTitle: string;
+    /**
+     * Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+     * = 06:00Z).
+     */
+    start: string;
+    /**
+     * Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+     * длительность типа встречи.
+     */
+    end: string;
+    /**
+     * Имя Гостя.
+     */
+    guestName: string;
+};
+
+/**
  * Тип встречи — формат звонка, который публикует Владелец.
  */
 export type EventTypeWritable = {
@@ -204,6 +266,22 @@ export type ListAvailabilitiesResponses = {
 };
 
 export type ListAvailabilitiesResponse = ListAvailabilitiesResponses[keyof ListAvailabilitiesResponses];
+
+export type ListBookingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type ListBookingsResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<BookingListItem>;
+};
+
+export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
 
 export type CreateBookingData = {
     body: CreateBookingRequest;

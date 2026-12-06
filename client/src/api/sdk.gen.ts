@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateBookingData, CreateBookingErrors, CreateBookingResponses, CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, ListAvailabilitiesData, ListAvailabilitiesErrors, ListAvailabilitiesResponses, ListEventTypesData, ListEventTypesResponses } from './types.gen';
+import type { CreateBookingData, CreateBookingErrors, CreateBookingResponses, CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, ListAvailabilitiesData, ListAvailabilitiesErrors, ListAvailabilitiesResponses, ListBookingsData, ListBookingsResponses, ListEventTypesData, ListEventTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,6 +24,14 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * свободных слотов в ответ не включаются.
  */
 export const listAvailabilities = <ThrowOnError extends boolean = false>(options: Options<ListAvailabilitiesData, ThrowOnError>): RequestResult<ListAvailabilitiesResponses, ListAvailabilitiesErrors, ThrowOnError> => (options.client ?? client).get<ListAvailabilitiesResponses, ListAvailabilitiesErrors, ThrowOnError>({ url: '/api/availabilities', ...options });
+
+/**
+ * Возвращает все бронирования одним списком, отсортированным по началу
+ * по возрастанию; заголовок типа встречи денормализован в каждый элемент.
+ * Брони не фильтруются по времени: окно записи начинается с завтрашнего
+ * дня, поэтому все существующие брони предстоящие.
+ */
+export const listBookings = <ThrowOnError extends boolean = false>(options?: Options<ListBookingsData, ThrowOnError>): RequestResult<ListBookingsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<ListBookingsResponses, unknown, ThrowOnError>({ url: '/api/bookings', ...options });
 
 /**
  * Создаёт бронирование на слот выбранного типа встречи: слот должен быть
