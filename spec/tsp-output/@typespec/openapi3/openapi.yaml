@@ -35,6 +35,45 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiError'
+  /api/bookings:
+    post:
+      operationId: createBooking
+      description: |-
+        Создаёт бронирование на слот выбранного типа встречи: слот должен быть
+        из календаря доступных слотов этого типа, а интервал не должен
+        пересекаться с существующими бронированиями.
+      parameters: []
+      responses:
+        '201':
+          description: 'Успешное создание: 201 с созданным бронированием.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Booking'
+        '400':
+          description: 'Нарушены правила полей запроса: 400 с сообщением об ошибке.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '404':
+          description: 'Тип встречи не найден: 404 с сообщением об ошибке.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+        '409':
+          description: 'Выбранное время уже занято другим бронированием: 409 с сообщением об ошибке.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateBookingRequest'
   /api/event-types:
     get:
       operationId: listEventTypes
@@ -61,7 +100,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/EventType'
         '400':
-          description: 'Нарушены правила полей создания типа встречи: 400 с сообщением об ошибке.'
+          description: 'Нарушены правила полей запроса: 400 с сообщением об ошибке.'
           content:
             application/json:
               schema:
@@ -101,6 +140,65 @@ components:
             Свободные слоты дня: старты от начала рабочих часов с шагом длительности
             выбранного типа встречи; слот целиком помещается в рабочие часы.
       description: День окна записи и его свободные слоты.
+    Booking:
+      type: object
+      required:
+        - id
+        - eventTypeId
+        - start
+        - end
+        - guestName
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Идентификатор бронирования; генерируется сервером.
+          readOnly: true
+        eventTypeId:
+          type: string
+          format: uuid
+          description: Идентификатор типа встречи, на который записался Гость.
+        start:
+          type: string
+          format: date-time
+          description: |-
+            Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+            = 06:00Z).
+        end:
+          type: string
+          format: date-time
+          description: |-
+            Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+            длительность типа встречи.
+        guestName:
+          type: string
+          description: Имя Гостя.
+      description: |-
+        Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
+        двух бронирований не пересекаются, даже для разных типов встреч.
+    CreateBookingRequest:
+      type: object
+      required:
+        - eventTypeId
+        - start
+        - guestName
+      properties:
+        eventTypeId:
+          type: string
+          format: uuid
+          description: Идентификатор выбранного типа встречи; несуществующий — 404.
+        start:
+          type: string
+          format: date-time
+          description: |-
+            Начало бронируемого слота: UTC, ISO 8601 без миллисекунд (09:00
+            Europe/Moscow = 06:00Z).
+        guestName:
+          type: string
+          description: 'Имя Гостя: от 1 до 100 символов после обрезки пробелов.'
+      description: |-
+        Данные для создания бронирования; идентификатор и конец интервала
+        назначает сервер.
     CreateEventTypeRequest:
       type: object
       required:

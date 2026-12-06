@@ -30,6 +30,55 @@ export type AvailabilityDay = {
 };
 
 /**
+ * Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
+ * двух бронирований не пересекаются, даже для разных типов встреч.
+ */
+export type Booking = {
+    /**
+     * Идентификатор бронирования; генерируется сервером.
+     */
+    readonly id: string;
+    /**
+     * Идентификатор типа встречи, на который записался Гость.
+     */
+    eventTypeId: string;
+    /**
+     * Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+     * = 06:00Z).
+     */
+    start: string;
+    /**
+     * Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+     * длительность типа встречи.
+     */
+    end: string;
+    /**
+     * Имя Гостя.
+     */
+    guestName: string;
+};
+
+/**
+ * Данные для создания бронирования; идентификатор и конец интервала
+ * назначает сервер.
+ */
+export type CreateBookingRequest = {
+    /**
+     * Идентификатор выбранного типа встречи; несуществующий — 404.
+     */
+    eventTypeId: string;
+    /**
+     * Начало бронируемого слота: UTC, ISO 8601 без миллисекунд (09:00
+     * Europe/Moscow = 06:00Z).
+     */
+    start: string;
+    /**
+     * Имя Гостя: от 1 до 100 символов после обрезки пробелов.
+     */
+    guestName: string;
+};
+
+/**
  * Данные для создания типа встречи; идентификатор назначает сервер.
  */
 export type CreateEventTypeRequest = {
@@ -84,6 +133,31 @@ export type Slot = {
 };
 
 /**
+ * Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
+ * двух бронирований не пересекаются, даже для разных типов встреч.
+ */
+export type BookingWritable = {
+    /**
+     * Идентификатор типа встречи, на который записался Гость.
+     */
+    eventTypeId: string;
+    /**
+     * Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+     * = 06:00Z).
+     */
+    start: string;
+    /**
+     * Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+     * длительность типа встречи.
+     */
+    end: string;
+    /**
+     * Имя Гостя.
+     */
+    guestName: string;
+};
+
+/**
  * Тип встречи — формат звонка, который публикует Владелец.
  */
 export type EventTypeWritable = {
@@ -131,6 +205,39 @@ export type ListAvailabilitiesResponses = {
 
 export type ListAvailabilitiesResponse = ListAvailabilitiesResponses[keyof ListAvailabilitiesResponses];
 
+export type CreateBookingData = {
+    body: CreateBookingRequest;
+    path?: never;
+    query?: never;
+    url: '/api/bookings';
+};
+
+export type CreateBookingErrors = {
+    /**
+     * Нарушены правила полей запроса: 400 с сообщением об ошибке.
+     */
+    400: ApiError;
+    /**
+     * Тип встречи не найден: 404 с сообщением об ошибке.
+     */
+    404: ApiError;
+    /**
+     * Выбранное время уже занято другим бронированием: 409 с сообщением об ошибке.
+     */
+    409: ApiError;
+};
+
+export type CreateBookingError = CreateBookingErrors[keyof CreateBookingErrors];
+
+export type CreateBookingResponses = {
+    /**
+     * Успешное создание: 201 с созданным бронированием.
+     */
+    201: Booking;
+};
+
+export type CreateBookingResponse = CreateBookingResponses[keyof CreateBookingResponses];
+
 export type ListEventTypesData = {
     body?: never;
     path?: never;
@@ -156,7 +263,7 @@ export type CreateEventTypeData = {
 
 export type CreateEventTypeErrors = {
     /**
-     * Нарушены правила полей создания типа встречи: 400 с сообщением об ошибке.
+     * Нарушены правила полей запроса: 400 с сообщением об ошибке.
      */
     400: ApiError;
 };

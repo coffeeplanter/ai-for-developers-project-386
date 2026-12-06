@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, ListAvailabilitiesData, ListAvailabilitiesErrors, ListAvailabilitiesResponses, ListEventTypesData, ListEventTypesResponses } from './types.gen';
+import type { CreateBookingData, CreateBookingErrors, CreateBookingResponses, CreateEventTypeData, CreateEventTypeErrors, CreateEventTypeResponses, ListAvailabilitiesData, ListAvailabilitiesErrors, ListAvailabilitiesResponses, ListEventTypesData, ListEventTypesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,6 +24,20 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * свободных слотов в ответ не включаются.
  */
 export const listAvailabilities = <ThrowOnError extends boolean = false>(options: Options<ListAvailabilitiesData, ThrowOnError>): RequestResult<ListAvailabilitiesResponses, ListAvailabilitiesErrors, ThrowOnError> => (options.client ?? client).get<ListAvailabilitiesResponses, ListAvailabilitiesErrors, ThrowOnError>({ url: '/api/availabilities', ...options });
+
+/**
+ * Создаёт бронирование на слот выбранного типа встречи: слот должен быть
+ * из календаря доступных слотов этого типа, а интервал не должен
+ * пересекаться с существующими бронированиями.
+ */
+export const createBooking = <ThrowOnError extends boolean = false>(options: Options<CreateBookingData, ThrowOnError>): RequestResult<CreateBookingResponses, CreateBookingErrors, ThrowOnError> => (options.client ?? client).post<CreateBookingResponses, CreateBookingErrors, ThrowOnError>({
+    url: '/api/bookings',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Возвращает список типов встреч; на чистом состоянии — пустой массив.

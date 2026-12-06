@@ -74,7 +74,7 @@ model CreatedEventType {
 }
 
 /**
- * Нарушены правила полей создания типа встречи: 400 с сообщением об ошибке.
+ * Нарушены правила полей запроса: 400 с сообщением об ошибке.
  */
 @error
 model BadRequest {
@@ -156,3 +156,94 @@ op listAvailabilities(
   @query
   eventTypeId: string
 ): AvailabilityDay[] | NotFound;
+
+/**
+ * Бронирование: занятый Гостем слот с выбранным типом встречи. Интервалы
+ * двух бронирований не пересекаются, даже для разных типов встреч.
+ */
+model Booking {
+  /**
+   * Идентификатор бронирования; генерируется сервером.
+   */
+  @format("uuid")
+  @visibility(Lifecycle.Read)
+  id: string;
+
+  /**
+   * Идентификатор типа встречи, на который записался Гость.
+   */
+  @format("uuid")
+  eventTypeId: string;
+
+  /**
+   * Начало бронирования: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow
+   * = 06:00Z).
+   */
+  start: utcDateTime;
+
+  /**
+   * Конец бронирования: UTC, ISO 8601 без миллисекунд; начало плюс
+   * длительность типа встречи.
+   */
+  end: utcDateTime;
+
+  /**
+   * Имя Гостя.
+   */
+  guestName: string;
+}
+
+/**
+ * Данные для создания бронирования; идентификатор и конец интервала
+ * назначает сервер.
+ */
+model CreateBookingRequest {
+  /**
+   * Идентификатор выбранного типа встречи; несуществующий — 404.
+   */
+  @format("uuid")
+  eventTypeId: string;
+
+  /**
+   * Начало бронируемого слота: UTC, ISO 8601 без миллисекунд (09:00
+   * Europe/Moscow = 06:00Z).
+   */
+  start: utcDateTime;
+
+  /**
+   * Имя Гостя: от 1 до 100 символов после обрезки пробелов.
+   */
+  guestName: string;
+}
+
+/**
+ * Успешное создание: 201 с созданным бронированием.
+ */
+model CreatedBooking {
+  @statusCode
+  statusCode: 201;
+
+  @body
+  body: Booking;
+}
+
+/**
+ * Выбранное время уже занято другим бронированием: 409 с сообщением об ошибке.
+ */
+@error
+model Conflict {
+  @statusCode
+  statusCode: 409;
+
+  @body
+  body: ApiError;
+}
+
+/**
+ * Создаёт бронирование на слот выбранного типа встречи: слот должен быть
+ * из календаря доступных слотов этого типа, а интервал не должен
+ * пересекаться с существующими бронированиями.
+ */
+@route("/api/bookings")
+@post
+op createBooking(@body body: CreateBookingRequest): CreatedBooking | BadRequest | NotFound | Conflict;
