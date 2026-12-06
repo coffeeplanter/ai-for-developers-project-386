@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 export interface EventType {
   id: string;
   title: string;
@@ -15,6 +17,12 @@ export function createEventTypeStore() {
   return {
     list(): EventType[] {
       return [...eventTypes.values()];
+    },
+
+    create(input: Omit<EventType, "id">): EventType {
+      const eventType: EventType = { ...input, id: randomUUID() };
+      eventTypes.set(eventType.id, eventType);
+      return eventType;
     },
   };
 }
