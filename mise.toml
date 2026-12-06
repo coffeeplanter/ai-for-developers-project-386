@@ -24,6 +24,10 @@ run = "npm run check"
 description = "Format code with oxfmt"
 run = "npm run format"
 
+[tasks.spec]
+description = "Generate OpenAPI from TypeSpec and rebuild the client SDK"
+run = "npm run spec"
+
 [tasks.dev]
 description = "Start dev servers (server :3000, client :5173)"
 daemons = ["server", "client"]
