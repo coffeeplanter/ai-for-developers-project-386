@@ -3,7 +3,8 @@
   "ignoreDependencies": ["@typespec/http", "@typespec/openapi", "@typespec/openapi3"],
   "workspaces": {
     "server": {
-      "entry": ["test/**/*.test.ts"]
+      "entry": ["test/**/*.test.ts"],
+      "ignore": ["test/fixtures/**"]
     },
     "client": {
       "ignore": ["src/api/**"],

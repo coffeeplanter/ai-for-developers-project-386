@@ -1,4 +1,8 @@
+import path from "node:path";
+import { existsSync } from "node:fs";
+
 import fastify from "fastify";
+import fastifyStatic from "@fastify/static";
 
 import { formatUtcInstant, listAvailableDays } from "./availabilities.js";
 import { createBooking, listBookingItems } from "./bookings.js";
@@ -14,6 +18,7 @@ import { parseCreateEventTypeRequest } from "./validation/eventTypes.js";
 export interface BuildAppOptions {
   today?: () => Date;
   bookings?: BookingStore;
+  clientDist?: string;
 }
 
 export function buildApp(options: BuildAppOptions = {}) {
@@ -74,6 +79,20 @@ export function buildApp(options: BuildAppOptions = {}) {
       guestName: result.booking.guestName,
     });
   });
+
+  const clientDist = options.clientDist ?? path.join(process.cwd(), "client", "dist");
+
+  if (existsSync(clientDist)) {
+    app.register(fastifyStatic, { root: clientDist });
+
+    app.setNotFoundHandler((request, reply) => {
+      if (request.raw.method === "GET" && !request.url.startsWith("/api")) {
+        return reply.sendFile("index.html");
+      }
+
+      return reply.code(404).send({ message: "Не найдено" });
+    });
+  }
 
   return app;
 }
