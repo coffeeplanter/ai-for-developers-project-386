@@ -15,6 +15,21 @@ export type ApiError = {
 };
 
 /**
+ * День окна записи и его свободные слоты.
+ */
+export type AvailabilityDay = {
+    /**
+     * Календарная дата в Europe/Moscow, формат YYYY-MM-DD.
+     */
+    date: string;
+    /**
+     * Свободные слоты дня: старты от начала рабочих часов с шагом длительности
+     * выбранного типа встречи; слот целиком помещается в рабочие часы.
+     */
+    slots: Array<Slot>;
+};
+
+/**
  * Данные для создания типа встречи; идентификатор назначает сервер.
  */
 export type CreateEventTypeRequest = {
@@ -55,6 +70,20 @@ export type EventType = {
 };
 
 /**
+ * Свободный слот: интервал рабочего дня, на который Гость может записаться.
+ */
+export type Slot = {
+    /**
+     * Начало слота: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow = 06:00Z).
+     */
+    start: string;
+    /**
+     * Конец слота: UTC, ISO 8601 без миллисекунд.
+     */
+    end: string;
+};
+
+/**
  * Тип встречи — формат звонка, который публикует Владелец.
  */
 export type EventTypeWritable = {
@@ -71,6 +100,36 @@ export type EventTypeWritable = {
      */
     durationMinutes: number;
 };
+
+export type ListAvailabilitiesData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * Идентификатор выбранного типа встречи; несуществующий — 404.
+         */
+        eventTypeId: string;
+    };
+    url: '/api/availabilities';
+};
+
+export type ListAvailabilitiesErrors = {
+    /**
+     * Тип встречи не найден: 404 с сообщением об ошибке.
+     */
+    404: ApiError;
+};
+
+export type ListAvailabilitiesError = ListAvailabilitiesErrors[keyof ListAvailabilitiesErrors];
+
+export type ListAvailabilitiesResponses = {
+    /**
+     * The request has succeeded.
+     */
+    200: Array<AvailabilityDay>;
+};
+
+export type ListAvailabilitiesResponse = ListAvailabilitiesResponses[keyof ListAvailabilitiesResponses];
 
 export type ListEventTypesData = {
     body?: never;

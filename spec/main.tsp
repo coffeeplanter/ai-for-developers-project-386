@@ -98,3 +98,61 @@ op listEventTypes(): EventType[];
 @route("/api/event-types")
 @post
 op createEventType(@body body: CreateEventTypeRequest): CreatedEventType | BadRequest;
+
+/**
+ * Свободный слот: интервал рабочего дня, на который Гость может записаться.
+ */
+model Slot {
+  /**
+   * Начало слота: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow = 06:00Z).
+   */
+  start: utcDateTime;
+
+  /**
+   * Конец слота: UTC, ISO 8601 без миллисекунд.
+   */
+  end: utcDateTime;
+}
+
+/**
+ * День окна записи и его свободные слоты.
+ */
+model AvailabilityDay {
+  /**
+   * Календарная дата в Europe/Moscow, формат YYYY-MM-DD.
+   */
+  @format("date")
+  date: string;
+
+  /**
+   * Свободные слоты дня: старты от начала рабочих часов с шагом длительности
+   * выбранного типа встречи; слот целиком помещается в рабочие часы.
+   */
+  slots: Slot[];
+}
+
+/**
+ * Тип встречи не найден: 404 с сообщением об ошибке.
+ */
+@error
+model NotFound {
+  @statusCode
+  statusCode: 404;
+
+  @body
+  body: ApiError;
+}
+
+/**
+ * Возвращает свободные слоты на окно записи: 14 календарных дней, начиная
+ * с завтрашнего, по рабочим часам 09:00–18:00 Europe/Moscow. Дни без
+ * свободных слотов в ответ не включаются.
+ */
+@route("/api/availabilities")
+@get
+op listAvailabilities(
+  @doc("Идентификатор выбранного типа встречи; несуществующий — 404.")
+  @format("uuid")
+  @query
+  eventTypeId: string
+): AvailabilityDay[] | NotFound;

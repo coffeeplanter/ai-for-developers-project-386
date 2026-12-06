@@ -4,6 +4,37 @@ info:
   version: 0.0.0
 tags: []
 paths:
+  /api/availabilities:
+    get:
+      operationId: listAvailabilities
+      description: |-
+        Возвращает свободные слоты на окно записи: 14 календарных дней, начиная
+        с завтрашнего, по рабочим часам 09:00–18:00 Europe/Moscow. Дни без
+        свободных слотов в ответ не включаются.
+      parameters:
+        - name: eventTypeId
+          in: query
+          required: true
+          description: Идентификатор выбранного типа встречи; несуществующий — 404.
+          schema:
+            type: string
+            format: uuid
+          explode: false
+      responses:
+        '200':
+          description: The request has succeeded.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AvailabilityDay'
+        '404':
+          description: 'Тип встречи не найден: 404 с сообщением об ошибке.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
   /api/event-types:
     get:
       operationId: listEventTypes
@@ -52,6 +83,24 @@ components:
           type: string
           description: Человекочитаемое описание ошибки.
       description: 'Тело любой ошибки API: человекочитаемое сообщение.'
+    AvailabilityDay:
+      type: object
+      required:
+        - date
+        - slots
+      properties:
+        date:
+          type: string
+          format: date
+          description: Календарная дата в Europe/Moscow, формат YYYY-MM-DD.
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/Slot'
+          description: |-
+            Свободные слоты дня: старты от начала рабочих часов с шагом длительности
+            выбранного типа встречи; слот целиком помещается в рабочие часы.
+      description: День окна записи и его свободные слоты.
     CreateEventTypeRequest:
       type: object
       required:
@@ -93,3 +142,18 @@ components:
           format: int32
           description: Длительность встречи в минутах.
       description: Тип встречи — формат звонка, который публикует Владелец.
+    Slot:
+      type: object
+      required:
+        - start
+        - end
+      properties:
+        start:
+          type: string
+          format: date-time
+          description: 'Начало слота: UTC, ISO 8601 без миллисекунд (09:00 Europe/Moscow = 06:00Z).'
+        end:
+          type: string
+          format: date-time
+          description: 'Конец слота: UTC, ISO 8601 без миллисекунд.'
+      description: 'Свободный слот: интервал рабочего дня, на который Гость может записаться.'
