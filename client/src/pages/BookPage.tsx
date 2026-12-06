@@ -59,9 +59,16 @@ export function BookPage() {
 
     listEventTypes()
       .then((response) => {
-        if (!cancelled) {
-          setState({ status: "loaded", eventTypes: response.data ?? [] });
+        if (cancelled) {
+          return;
         }
+
+        if (response.error) {
+          setState({ status: "error" });
+          return;
+        }
+
+        setState({ status: "loaded", eventTypes: response.data ?? [] });
       })
       .catch(() => {
         if (!cancelled) {

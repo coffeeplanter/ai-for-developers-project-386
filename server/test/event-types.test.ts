@@ -152,7 +152,7 @@ describe("POST /api/event-types", () => {
     }
   });
 
-  it("responds 400 with a message when the body carries unknown fields", async () => {
+  it("ignores unknown fields in the body", async () => {
     const app = buildApp();
 
     for (const payload of [
@@ -165,10 +165,13 @@ describe("POST /api/event-types", () => {
         payload,
       });
 
-      expect(response.statusCode).toBe(400);
-      const message = response.json().message;
-      expect(typeof message).toBe("string");
-      expect(message.length).toBeGreaterThan(0);
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toEqual({
+        id: expect.stringMatching(UUID_PATTERN),
+        title: "Звонок",
+        description: "",
+        durationMinutes: 30,
+      });
     }
   });
 

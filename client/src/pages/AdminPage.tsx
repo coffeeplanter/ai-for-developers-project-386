@@ -53,9 +53,16 @@ export function AdminPage() {
 
     listEventTypes()
       .then((response) => {
-        if (!cancelled) {
-          setState({ status: "loaded", eventTypes: response.data ?? [] });
+        if (cancelled) {
+          return;
         }
+
+        if (response.error) {
+          setState({ status: "error" });
+          return;
+        }
+
+        setState({ status: "loaded", eventTypes: response.data ?? [] });
       })
       .catch(() => {
         if (!cancelled) {
@@ -73,9 +80,16 @@ export function AdminPage() {
 
     listBookings()
       .then((response) => {
-        if (!cancelled) {
-          setBookingsState({ status: "loaded", bookings: response.data ?? [] });
+        if (cancelled) {
+          return;
         }
+
+        if (response.error) {
+          setBookingsState({ status: "error" });
+          return;
+        }
+
+        setBookingsState({ status: "loaded", bookings: response.data ?? [] });
       })
       .catch(() => {
         if (!cancelled) {

@@ -1,3 +1,5 @@
+import { asRecord } from "./record.js";
+
 interface CreateEventTypeInput {
   title: string;
   description: string;
@@ -10,19 +12,14 @@ export type CreateEventTypeRequestResult =
 
 /**
  * Validates and normalizes an incoming create-event-type request body:
- * the title is trimmed, a missing description becomes an empty string.
+ * the title is trimmed, a missing description becomes an empty string,
+ * unknown fields are ignored (same as in booking creation).
  */
 export function parseCreateEventTypeRequest(body: unknown): CreateEventTypeRequestResult {
-  if (typeof body !== "object" || body === null || Array.isArray(body)) {
+  const raw = asRecord(body);
+
+  if (raw === undefined) {
     return { ok: false, message: "Тело запроса должно быть JSON-объектом" };
-  }
-
-  const raw = body as Record<string, unknown>;
-  const knownFields = new Set(["title", "description", "durationMinutes"]);
-  const unknownFields = Object.keys(raw).filter((field) => !knownFields.has(field));
-
-  if (unknownFields.length > 0) {
-    return { ok: false, message: `Недопустимые поля в запросе: ${unknownFields.join(", ")}` };
   }
 
   const title = typeof raw.title === "string" ? raw.title.trim() : raw.title;
