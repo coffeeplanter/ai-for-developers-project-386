@@ -48,7 +48,7 @@ docker run --rm -p 8080:8080 -e PORT=8080 calendar-calls
 
 ## Деплой
 
-Приложение публикуется как веб-сервис [Render](https://render.com/), собираемый из Docker-образа репозитория и слушающий `PORT`.
+Приложение опубликовано: <https://calendar-calls-rbr3.onrender.com> — веб-сервис [Render](https://render.com/), собираемый из Docker-образа репозитория и слушающий `PORT`.
 
 Управление деплоем — через [MCP-сервер Render](https://render.com/docs/mcp-server). Проектный шаблон подключения — `opencode.json` в корне репозитория: remote-сервер `https://mcp.render.com/mcp`, авторизация OAuth в браузере при первом использовании. Секреты в репозитории не хранятся: при необходимости API-ключ передаётся переменной окружения `RENDER_API_KEY` и держится вне Git.
 
