@@ -106,4 +106,49 @@ describe("POST /api/bookings", () => {
     expect(response.statusCode).toBe(404);
     expect(response.json()).toEqual({ message: "Тип встречи не найден" });
   });
+
+  it("checks the event type before the request fields: 404 wins over invalid start and name", async () => {
+    const app = buildApp({ today: () => TODAY });
+
+    const response = await postBooking(app, {
+      eventTypeId: "00000000-0000-4000-8000-000000000000",
+      start: "не дата",
+      guestName: "",
+    });
+
+    expect(response.statusCode).toBe(404);
+    expect(response.json()).toEqual({ message: "Тип встречи не найден" });
+  });
+
+  it("responds 400 with a message when the start is not UTC ISO 8601 without milliseconds", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 60);
+
+    const invalidStarts = [
+      undefined,
+      42,
+      null,
+      "не дата",
+      "2026-12-08T06:00:00.000Z", // миллисекунды
+      "2026-12-08T06:00:00+03:00", // смещение вместо Z
+      "2026-12-08 06:00:00Z", // пробел вместо T
+      "2026-12-08T06:00Z", // без секунд
+      "2026-12-08T06:00:00", // без Z
+      "2026-13-08T06:00:00Z", // тринадцатый месяц
+      "2026-02-30T06:00:00Z", // тридцатое февраля
+    ];
+
+    for (const start of invalidStarts) {
+      const response = await postBooking(app, {
+        eventTypeId: eventType.id,
+        start,
+        guestName: "Илья",
+      });
+
+      expect(response.statusCode, `start: <${String(start)}>`).toBe(400);
+      expect(response.json()).toEqual({
+        message: "Время начала должно быть строкой UTC ISO 8601 без миллисекунд",
+      });
+    }
+  });
 });

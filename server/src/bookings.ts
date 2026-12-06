@@ -5,9 +5,47 @@ import type { EventTypeStore } from "./store/eventTypes.js";
 
 const MINUTES_IN_MS = 60 * 1000;
 
+/**
+ * Формат начала брони: UTC ISO 8601 без миллисекунд — YYYY-MM-DDTHH:MM:SSZ.
+ */
+const START_PATTERN = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})Z$/;
+
+/**
+ * Разбирает время начала: строка UTC ISO 8601 без миллисекунд, задающая
+ * корректный момент времени (30 февраля отбрасывается).
+ */
+function parseStart(value: unknown): Date | undefined {
+  if (typeof value !== "string") {
+    return undefined;
+  }
+
+  const match = value.match(START_PATTERN);
+  if (match === null) {
+    return undefined;
+  }
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const hours = Number(match[4]);
+  const minutes = Number(match[5]);
+  const seconds = Number(match[6]);
+  const start = new Date(Date.UTC(year, month - 1, day, hours, minutes, seconds));
+
+  const isRealInstant =
+    start.getUTCFullYear() === year &&
+    start.getUTCMonth() === month - 1 &&
+    start.getUTCDate() === day &&
+    start.getUTCHours() === hours &&
+    start.getUTCMinutes() === minutes &&
+    start.getUTCSeconds() === seconds;
+
+  return isRealInstant ? start : undefined;
+}
+
 export type CreateBookingResult =
   | { ok: true; booking: Booking }
-  | { ok: false; status: 404; message: string };
+  | { ok: false; status: 400 | 404; message: string };
 
 /**
  * Создаёт бронирование: проверяет правила и записывает бронь в стор.
@@ -35,8 +73,17 @@ export function createBooking(input: {
     return { ok: false, status: 404, message: "Тип встречи не найден" };
   }
 
-  // 2. Успех: серверный идентификатор, конец = начало + длительность типа.
-  const start = new Date(String(raw.start));
+  // 2. start — строка UTC ISO 8601 без миллисекунд, иначе 400.
+  const start = parseStart(raw.start);
+  if (start === undefined) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Время начала должно быть строкой UTC ISO 8601 без миллисекунд",
+    };
+  }
+
+  // 3. Успех: серверный идентификатор, конец = начало + длительность типа.
   const endMs = start.getTime() + eventType.durationMinutes * MINUTES_IN_MS;
   const booking: Booking = {
     id: randomUUID(),
