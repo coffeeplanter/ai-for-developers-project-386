@@ -18,8 +18,57 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/EventType'
+    post:
+      operationId: createEventType
+      description: Создаёт тип встречи и возвращает созданную сущность с серверным идентификатором.
+      parameters: []
+      responses:
+        '201':
+          description: 'Успешное создание: 201 с созданным типом встречи.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventType'
+        '400':
+          description: 'Нарушены правила полей создания типа встречи: 400 с сообщением об ошибке.'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiError'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventTypeRequest'
 components:
   schemas:
+    ApiError:
+      type: object
+      required:
+        - message
+      properties:
+        message:
+          type: string
+          description: Человекочитаемое описание ошибки.
+      description: 'Тело любой ошибки API: человекочитаемое сообщение.'
+    CreateEventTypeRequest:
+      type: object
+      required:
+        - title
+        - durationMinutes
+      properties:
+        title:
+          type: string
+          description: 'Название типа встречи: от 1 до 200 символов после обрезки пробелов.'
+        description:
+          type: string
+          description: 'Описание типа встречи: можно опустить, пустая строка допустима.'
+        durationMinutes:
+          type: integer
+          format: int32
+          description: 'Длительность встречи в минутах: целое число от 15 до 540.'
+      description: Данные для создания типа встречи; идентификатор назначает сервер.
     EventType:
       type: object
       required:

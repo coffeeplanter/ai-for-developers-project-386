@@ -5,6 +5,34 @@ export type ClientOptions = {
 };
 
 /**
+ * Тело любой ошибки API: человекочитаемое сообщение.
+ */
+export type ApiError = {
+    /**
+     * Человекочитаемое описание ошибки.
+     */
+    message: string;
+};
+
+/**
+ * Данные для создания типа встречи; идентификатор назначает сервер.
+ */
+export type CreateEventTypeRequest = {
+    /**
+     * Название типа встречи: от 1 до 200 символов после обрезки пробелов.
+     */
+    title: string;
+    /**
+     * Описание типа встречи: можно опустить, пустая строка допустима.
+     */
+    description?: string;
+    /**
+     * Длительность встречи в минутах: целое число от 15 до 540.
+     */
+    durationMinutes: number;
+};
+
+/**
  * Тип встречи — формат звонка, который публикует Владелец.
  */
 export type EventType = {
@@ -59,3 +87,28 @@ export type ListEventTypesResponses = {
 };
 
 export type ListEventTypesResponse = ListEventTypesResponses[keyof ListEventTypesResponses];
+
+export type CreateEventTypeData = {
+    body: CreateEventTypeRequest;
+    path?: never;
+    query?: never;
+    url: '/api/event-types';
+};
+
+export type CreateEventTypeErrors = {
+    /**
+     * Нарушены правила полей создания типа встречи: 400 с сообщением об ошибке.
+     */
+    400: ApiError;
+};
+
+export type CreateEventTypeError = CreateEventTypeErrors[keyof CreateEventTypeErrors];
+
+export type CreateEventTypeResponses = {
+    /**
+     * Успешное создание: 201 с созданным типом встречи.
+     */
+    201: EventType;
+};
+
+export type CreateEventTypeResponse = CreateEventTypeResponses[keyof CreateEventTypeResponses];
