@@ -83,14 +83,24 @@ export function createBooking(input: {
     };
   }
 
-  // 3. Успех: серверный идентификатор, конец = начало + длительность типа.
+  // 3. guestName — строка 1-100 символов после обрезки пробелов, иначе 400.
+  const guestName = typeof raw.guestName === "string" ? raw.guestName.trim() : undefined;
+  if (guestName === undefined || guestName.length < 1 || guestName.length > 100) {
+    return {
+      ok: false,
+      status: 400,
+      message: "Имя гостя должно быть строкой от 1 до 100 символов",
+    };
+  }
+
+  // 4. Успех: серверный идентификатор, конец = начало + длительность типа.
   const endMs = start.getTime() + eventType.durationMinutes * MINUTES_IN_MS;
   const booking: Booking = {
     id: randomUUID(),
     eventTypeId: eventType.id,
     start,
     end: new Date(endMs),
-    guestName: String(raw.guestName),
+    guestName,
   };
   input.bookings.add(booking);
   return { ok: true, booking };

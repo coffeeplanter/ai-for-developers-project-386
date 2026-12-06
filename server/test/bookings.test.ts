@@ -151,4 +151,52 @@ describe("POST /api/bookings", () => {
       });
     }
   });
+
+  it("responds 400 with a message when the guest name is not a 1-100 character string", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 60);
+
+    const invalidNames = [undefined, 42, null, "", "   ", "Д".repeat(101)];
+
+    for (const guestName of invalidNames) {
+      const response = await postBooking(app, {
+        eventTypeId: eventType.id,
+        start: "2026-12-08T06:00:00Z",
+        guestName,
+      });
+
+      expect(response.statusCode, `guestName: <${String(guestName)}>`).toBe(400);
+      expect(response.json()).toEqual({
+        message: "Имя гостя должно быть строкой от 1 до 100 символов",
+      });
+    }
+  });
+
+  it("trims the guest name before storing", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 30);
+
+    const response = await postBooking(app, {
+      eventTypeId: eventType.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "  Илья  ",
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ guestName: "Илья" });
+  });
+
+  it("accepts a guest name of exactly 100 characters", async () => {
+    const app = buildApp({ today: () => TODAY });
+    const eventType = await createEventTypeViaApi(app, 30);
+
+    const response = await postBooking(app, {
+      eventTypeId: eventType.id,
+      start: "2026-12-08T06:00:00Z",
+      guestName: "И".repeat(100),
+    });
+
+    expect(response.statusCode).toBe(201);
+    expect(response.json()).toMatchObject({ guestName: "И".repeat(100) });
+  });
 });
