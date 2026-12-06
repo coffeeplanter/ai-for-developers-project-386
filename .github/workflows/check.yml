@@ -13,5 +13,9 @@ jobs:
         uses: jdx/mise-action@v2
       - name: Install dependencies
         run: mise run deps
+      - name: Regenerate contract artifacts
+        run: mise run spec
+      - name: Verify regeneration causes no changes
+        run: git diff --exit-code
       - name: Run checks
         run: mise run check
