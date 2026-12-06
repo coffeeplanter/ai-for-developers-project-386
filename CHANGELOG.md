@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.1.0](https://github.com/coffeeplanter/ai-for-developers-project-386/compare/v1.0.0...v1.1.0) (2026-12-06)
+
+
+### Features
+
+* serve the built client from the server ([#20](https://github.com/coffeeplanter/ai-for-developers-project-386/issues/20)) ([fa3c94f](https://github.com/coffeeplanter/ai-for-developers-project-386/commit/fa3c94f75fe46be5faf2062789a42b3c06a1b5b2))
+
 ## 1.0.0 (2026-12-06)
 
 
